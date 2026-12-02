@@ -9,17 +9,6 @@ import { fileURLToPath } from "node:url";
 
 const workspaceDirectory = path.dirname(fileURLToPath(import.meta.url));
 
-/**
- * LAN mode with --https hands these in: a certificate signed by the local CA the
- * phone trusted once. Without them the server stays on plain HTTP.
- */
-function lanHttpsOptions() {
-  const certPath = process.env.POSTCARD_TLS_CERT;
-  const keyPath = process.env.POSTCARD_TLS_KEY;
-  if (!certPath || !keyPath) return undefined;
-  return { cert: fs.readFileSync(certPath), key: fs.readFileSync(keyPath) };
-}
-
 /** Serves the CA certificate so a phone can install it from the same origin. */
 function serveLanCertificate(middlewares) {
   const caPath = process.env.POSTCARD_TLS_CA;
@@ -41,7 +30,6 @@ export default defineConfig(({ mode }) => {
 
   return {
     server: {
-      https: lanHttpsOptions(),
       watch: {
         ignored: ["**/*.ppm", "**/*.img", "**/*.qcow2", "**/*.log", "**/archive/**"],
       },

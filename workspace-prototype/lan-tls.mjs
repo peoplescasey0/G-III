@@ -12,6 +12,7 @@
  * QMP and swtpm ports stay on 127.0.0.1 whatever the web UI does.
  */
 import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -153,6 +154,12 @@ export function generateCertificates({
   fs.writeFileSync(plan.extFile, plan.extFileContents, { mode: 0o600 });
   for (const args of plan.commands) run(args);
   return { ...plan.files, sans };
+}
+
+/** SHA-256 fingerprint of a PEM certificate, in the form phones display. */
+export function certificateFingerprint(pemFile, read = (file) => fs.readFileSync(file)) {
+  const certificate = new crypto.X509Certificate(read(pemFile));
+  return certificate.fingerprint256;
 }
 
 export function opensslAvailable(check = () => execFileSync("openssl", ["version"], { stdio: "pipe" })) {

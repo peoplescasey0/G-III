@@ -49,8 +49,12 @@ npm run dev:lan:https      # or: make dev-lan-https
 
 On first run it creates `workspace-prototype/.postcard-tls/` (git-ignored) with a
 CA and a server certificate whose SANs cover every private address of this PC,
-its hostname and `<hostname>.local`. It serves the CA at
-`https://<LAN-IP>:5173/postcard-ca.crt` and prints both URLs. Trust the CA once
+its hostname and `<hostname>.local`, and prints the CA's SHA-256 fingerprint so
+you can compare it with what the phone shows. Vite keeps serving the studio on
+plain HTTP at `http://<LAN-IP>:5173`; the HTTPS front door listens on
+`PORT + 1` (`http://<LAN-IP>:5174` → `https://<LAN-IP>:5174`,
+`POSTCARD_TLS_PORT` overrides). Both URLs are printed, and the CA is downloadable
+over plain HTTP from `http://<LAN-IP>:5173/postcard-ca.crt`. Trust the CA once
 on the phone:
 
 - **Android:** open the CA link → Settings → Security → More security settings →
@@ -62,7 +66,10 @@ on the phone:
   General → About → Certificate Trust Settings.
 
 Then reload the `https://` URL and use **Menu → Install app** (or the profile
-menu's install entry). The certificate is only valid for this PC on this
+menu's install entry). If the certificate install goes wrong, the phone will
+refuse every `https://` request: the plain HTTP URL keeps working the whole
+time, so open it, remove the CA on the phone (Settings → Security → Encryption &
+credentials → User credentials), and retry — no lock-out. The certificate is only valid for this PC on this
 network: no internet exposure, no port-forwarding, and QEMU's VNC, QMP and swtpm
 ports still bind to `127.0.0.1`. Delete `.postcard-tls/` to rotate the CA, which
 also means re-trusting it on the phone. Without `--https`, LAN mode stays on
