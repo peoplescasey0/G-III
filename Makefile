@@ -16,7 +16,7 @@ ISO_FILE := target/postcard-spatial-os.iso
 RAW_DISK := target/postcard-os.raw
 RAMDISK_IMG := ramdisk.img
 
-.PHONY: all check userland ramdisk secure kernel iso disk stage-vm check-vm qemu-boot qemu-shell test test-e2e test-spatial clean help frontend dev-lan stripe-probe stripe-sync
+.PHONY: all check userland ramdisk secure kernel iso disk stage-vm check-vm qemu-boot qemu-shell test test-e2e test-spatial clean help frontend dev-lan dev-lan-https stripe-probe stripe-sync
 
 all: userland ramdisk secure kernel iso
 
@@ -62,6 +62,10 @@ check-vm:
 dev-lan:
 	@echo "=== Starting the studio in LAN mode (web UI + guest API on this network) ==="
 	cd workspace-prototype && npm run dev:lan
+
+dev-lan-https:
+	@echo "=== Starting LAN mode over trusted HTTPS (Android Chrome can install) ==="
+	cd workspace-prototype && npm run dev:lan:https
 
 frontend:
 	@echo "=== Building workspace-prototype frontend ==="
@@ -126,6 +130,7 @@ help:
 	@echo "  make stage-vm     - Copy kernel/ramdisk into workspace-prototype/data/master-images"
 	@echo "  make check-vm     - Verify golden images, firmware and QEMU binaries before booting"
 	@echo "  make dev-lan      - Run the studio for a phone on the same Wi-Fi (web UI only)"
+	@echo "  make dev-lan-https - Same, over a local trust-once CA so Android can install it"
 	@echo "  make frontend     - Build workspace-prototype frontend (Vite & TypeScript)"
 	@echo "  make stripe-probe - Probe Stripe API key capabilities and catalog status"
 	@echo "  make stripe-sync  - Idempotently sync Stripe products/prices and update .env"

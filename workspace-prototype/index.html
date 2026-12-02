@@ -2,10 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b1020" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/company-logo.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Post Card" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta
       name="description"
       content="Post Card OS — an interactive spatial workspace prototype."
@@ -220,6 +225,10 @@
               <button class="profile-action" id="profile-performance-option" type="button">
                 <span class="profile-action-icon" aria-hidden="true">◈</span>
                 <span><strong>Studio preferences</strong><small>Graphics and guest CPU settings</small></span>
+              </button>
+              <button class="profile-action" id="profile-install-option" type="button">
+                <span class="profile-action-icon" aria-hidden="true">📲</span>
+                <span><strong>Install on this phone</strong><small>Open the studio full screen; guests stay on the PC</small></span>
               </button>
               <button class="profile-action" id="profile-help-option" type="button">
                 <span class="profile-action-icon" aria-hidden="true">⌘</span>

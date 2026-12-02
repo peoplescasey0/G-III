@@ -9,6 +9,7 @@ node_modules/
 workspace-prototype/node_modules/
 workspace-prototype/dist/
 workspace-prototype/.runtime/
+workspace-prototype/.postcard-tls/
 
 # Guest disk images, overlays & ISOs (keep master-images/postcard-minimal-kernel & ramdisk.img)
 *.iso

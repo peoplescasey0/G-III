@@ -15,6 +15,12 @@ import { carouselPoseFromAngle } from "./carousel-pose";
 import { PLANE_FOLD_MS, carriedNote, foldPose } from "./paper-plane";
 import { guestDisplaySocketUrl } from "./guest-display-url";
 import {
+  PWA_SERVICE_WORKER_PATH,
+  canRegisterServiceWorker,
+  installInstructions,
+  installTargetFor,
+} from "./pwa";
+import {
   computeThrowVector,
   pickThrowTarget,
   throwArcHeightForPower,
@@ -1977,6 +1983,8 @@ new MutationObserver(() => {
 
 window.setInterval(() => {
   if (!butlerBubble || !butlerBubble.hidden || drag) return;
+  // A phone bubble covers most of the desk, so it only speaks when tapped there.
+  if (window.matchMedia("(max-width: 640px)").matches) return;
   const nowMs = performance.now();
   const context = butlerContext();
   const urgent = Boolean(context.guestError || context.serviceUnavailable);
@@ -7302,7 +7310,13 @@ function overviewCameraPosition(): THREE.Vector3 {
   const aspect = Math.max(0.35, camera.aspect || 1.6);
   const halfFovTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const anyTwisted = cards.some((c) => c.twisted && isCardPulledToFront(c));
-  const ringHalfWidth = (benchCount === 3 ? 6.6 : benchCount === 2 ? 5.9 : 5.5) + (anyTwisted ? 0.9 : 0);
+  // A phone held upright is far taller than it is wide. Fitting the whole ring
+  // width pushes the camera so far back the cards turn into stamps, so squeeze
+  // the width budget on portrait screens: the ring still turns, and the front
+  // card stays readable while the side cards crop.
+  const portraitSqueeze = aspect < 0.85 ? Math.max(0.42, aspect / 0.85) : 1;
+  const ringHalfWidth =
+    ((benchCount === 3 ? 6.6 : benchCount === 2 ? 5.9 : 5.5) + (anyTwisted ? 0.9 : 0)) * portraitSqueeze;
   const ringHalfHeight = anyTwisted ? 3.2 : 2.85;
   const frontZ = 2.2;
   const fitWidthZ = frontZ + ringHalfWidth / (halfFovTan * aspect);
@@ -8006,12 +8020,92 @@ function animate(now = 0): void {
 function updateCardActionStripPosition(): void {
   const card = selectedCard;
   if (!card || cardActionStripElement.hidden) return;
+  // Phone widths dock the strip to the bottom edge in CSS; projected placement
+  // would fight that and drop it back over the card.
+  if (window.matchMedia("(max-width: 640px)").matches) return;
   card.group.updateMatrixWorld(true);
   const anchor = new THREE.Vector3(0, -1.42, 0)
     .applyMatrix4(card.group.matrixWorld)
     .project(camera);
   cardActionStripElement.style.left = `${(anchor.x * 0.5 + 0.5) * sceneViewportWidth}px`;
   cardActionStripElement.style.top = `${(-anchor.y * 0.5 + 0.5) * sceneViewportHeight}px`;
+}
+
+/* ---- Phone shell: install entry and the offline studio shell ---- */
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
+let deferredInstallPrompt: InstallPromptEvent | null = null;
+const profileInstallOption = document.querySelector<HTMLButtonElement>("#profile-install-option");
+
+function installFacts() {
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return {
+    standalone,
+    hasPrompt: deferredInstallPrompt !== null,
+    secureContext: window.isSecureContext,
+    maxTouchPoints: navigator.maxTouchPoints ?? 0,
+    userAgent: navigator.userAgent,
+  };
+}
+
+function syncInstallOption(): void {
+  if (!profileInstallOption) return;
+  const target = installTargetFor(installFacts());
+  profileInstallOption.hidden = target === "installed";
+  const detail = profileInstallOption.querySelector("small");
+  if (!detail) return;
+  detail.textContent =
+    target === "ios"
+      ? "Share → Add to Home Screen; the guests stay on the PC"
+      : target === "android-needs-https"
+        ? "Android needs HTTPS; this LAN address is plain HTTP"
+        : "Open the studio full screen; the guests stay on the PC";
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event as InstallPromptEvent;
+  syncInstallOption();
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  syncInstallOption();
+  showToast("Post Card is installed on this device. The guests still run on your PC.");
+});
+
+profileInstallOption?.addEventListener("click", () => {
+  const target = installTargetFor(installFacts());
+  closeProfilePopover();
+  if (target === "installed") {
+    showToast("Already installed on this device.");
+    return;
+  }
+  if (target === "android" && deferredInstallPrompt) {
+    void deferredInstallPrompt.prompt();
+    return;
+  }
+  const instructions = installInstructions(target);
+  if (instructions) showToast(instructions);
+});
+
+syncInstallOption();
+
+if (
+  canRegisterServiceWorker({
+    hasServiceWorker: "serviceWorker" in navigator,
+    secureContext: window.isSecureContext,
+    production: import.meta.env.PROD,
+  })
+) {
+  // Register straight away: the module may run after the load event on a slow
+  // phone connection, and a missed listener would leave the shell uncached.
+  void navigator.serviceWorker.register(PWA_SERVICE_WORKER_PATH).catch(() => undefined);
 }
 
 initCommercialEditions();

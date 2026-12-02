@@ -38,6 +38,63 @@ phone through the dev server's same-origin `/api/guest/display/<cardId>` proxy,
 never by dialling QEMU's loopback port. Do not add router port-forwarding and do
 not expose the port to the internet: this is same-Wi-Fi only.
 
+### Android install over HTTPS
+
+Chrome on Android only offers installation from a trusted HTTPS origin, so LAN
+mode has a TLS variant that mints its own small certificate authority:
+
+```powershell
+npm run dev:lan:https      # or: make dev-lan-https
+```
+
+On first run it creates `workspace-prototype/.postcard-tls/` (git-ignored) with a
+CA and a server certificate whose SANs cover every private address of this PC,
+its hostname and `<hostname>.local`. It serves the CA at
+`https://<LAN-IP>:5173/postcard-ca.crt` and prints both URLs. Trust the CA once
+on the phone:
+
+- **Android:** open the CA link → Settings → Security → More security settings →
+  Encryption & credentials → Install a certificate → CA certificate → pick the
+  downloaded file (Android warns that a third party could monitor traffic; that
+  is the usual local-CA warning).
+- **iPhone/iPad:** download the CA, install the profile under Settings →
+  General → VPN & Device Management, then enable full trust in Settings →
+  General → About → Certificate Trust Settings.
+
+Then reload the `https://` URL and use **Menu → Install app** (or the profile
+menu's install entry). The certificate is only valid for this PC on this
+network: no internet exposure, no port-forwarding, and QEMU's VNC, QMP and swtpm
+ports still bind to `127.0.0.1`. Delete `.postcard-tls/` to rotate the CA, which
+also means re-trusting it on the phone. Without `--https`, LAN mode stays on
+plain HTTP and the install entry explains why Android cannot install.
+
+## Phone install (home-screen app)
+
+The studio ships a web app manifest (`public/manifest.webmanifest`), icons in
+`public/icons/`, and a shell-only service worker (`public/sw.js`) that caches the
+document, manifest and icons. Install it from the profile menu (**Install on
+this phone**), which explains the right gesture for the browser you are on.
+
+- **iPhone / iPad Safari:** Share → *Add to Home Screen*. This works from the LAN
+  address too, and the app then opens full screen.
+- **Android Chrome:** Chrome only installs from a trusted **HTTPS** origin, and
+  `http://<LAN-IP>:5173` is plain HTTP, so the menu explains that instead of
+  pretending. Serve the studio behind a certificate your phone trusts if you
+  want the installed app there; otherwise use the tab.
+- **Desktop Chrome/Edge:** use the install icon in the address bar.
+
+The service worker never caches `/api/*`, VNC or QMP: guests are QEMU processes
+on the PC and always need the live network. Registered only in production
+builds on a secure context, so `npm run dev` keeps hot reloading cleanly.
+
+At 390 px the layout switches to a phone pass: the top bar becomes a brand row
+plus a sideways-scrolling action row, card actions dock above the bottom bar as
+a swipeable row, the 6-way flip pad returns as a compact pill, dialogs become
+scrollable sheets with 16 px fields (no iOS focus zoom), and everything respects
+`env(safe-area-inset-*)`. The 3D camera squeezes the ring on portrait screens so
+the focused card stays readable, and the butler only speaks on phones when you
+tap it.
+
 ## Prototype interactions
 
 - Drag cards to arrange them in the 3D space. A quick flick instead folds a
